@@ -1,0 +1,12 @@
+# 构建产物
+/noteserver
+/bin/
+
+# 测试与覆盖率产物
+*.test
+*.out
+coverage.*
+
+# 本地环境
+.env
+*.log
