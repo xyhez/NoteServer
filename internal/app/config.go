@@ -14,6 +14,7 @@ const (
 	DefaultMaxBlobBytes      = int64(10 << 20) // 10 MiB
 	DefaultPerUserQuotaBytes = int64(1 << 30)  // 1 GiB
 	DefaultSessionTTL        = 720 * time.Hour // 30 天
+	DefaultUpdateDir         = "updates"
 )
 
 // RateLimit 表示一个固定时间窗口内允许的最大请求次数。
@@ -32,6 +33,7 @@ type Config struct {
 	SessionTTL        time.Duration
 	LoginRateLimit    RateLimit
 	RegisterRateLimit RateLimit
+	UpdateDir         string
 }
 
 // DefaultConfig 返回协议规定的默认配置（不含 DATABASE_URL）。
@@ -44,6 +46,7 @@ func DefaultConfig() Config {
 		SessionTTL:        DefaultSessionTTL,
 		LoginRateLimit:    RateLimit{Max: 60, Window: time.Minute},
 		RegisterRateLimit: RateLimit{Max: 10, Window: time.Hour},
+		UpdateDir:         DefaultUpdateDir,
 	}
 }
 
@@ -57,6 +60,7 @@ func DefaultConfig() Config {
 //   - DNOTE_SESSION_TTL_HOURS（默认 720）
 //   - DNOTE_LOGIN_RATE_LIMIT（默认 60/min）
 //   - DNOTE_REGISTER_RATE_LIMIT（默认 10/hour）
+//   - DNOTE_UPDATE_DIR（默认 updates，相对进程工作目录）
 func LoadConfig() (Config, error) {
 	cfg := DefaultConfig()
 
@@ -70,6 +74,9 @@ func LoadConfig() (Config, error) {
 	}
 
 	var err error
+	if cfg.UpdateDir, err = parseEnvUpdateDir("DNOTE_UPDATE_DIR", cfg.UpdateDir); err != nil {
+		return Config{}, err
+	}
 	if cfg.MaxSnapshotBytes, err = parseEnvPositiveInt64("DNOTE_MAX_SNAPSHOT_BYTES", cfg.MaxSnapshotBytes); err != nil {
 		return Config{}, err
 	}
@@ -135,7 +142,18 @@ func (c Config) Validate() error {
 	if c.RegisterRateLimit.Max <= 0 || c.RegisterRateLimit.Window <= 0 {
 		return fmt.Errorf("DNOTE_REGISTER_RATE_LIMIT 无效")
 	}
+	if strings.TrimSpace(c.UpdateDir) == "" {
+		return fmt.Errorf("DNOTE_UPDATE_DIR 不能为空")
+	}
 	return nil
+}
+
+func parseEnvUpdateDir(name, def string) (string, error) {
+	v := strings.TrimSpace(os.Getenv(name))
+	if v == "" {
+		return def, nil
+	}
+	return v, nil
 }
 
 func parseEnvPositiveInt64(name string, def int64) (int64, error) {

@@ -140,6 +140,8 @@ func (s *Server) buildHandler() http.Handler {
 	mux.HandleFunc("HEAD /api/v1/blobs/{sha256}", s.requireAuth(s.handleHeadBlob))
 	mux.HandleFunc("PUT /api/v1/blobs/{sha256}", s.requireAuth(s.handlePutBlob))
 	mux.HandleFunc("GET /api/v1/blobs/{sha256}", s.requireAuth(s.handleGetBlob))
+	mux.HandleFunc("GET /api/v1/update/latest", s.handleLatestUpdate)
+	mux.HandleFunc("GET /downloads/{name}", s.handleDownload)
 	mux.HandleFunc("/", s.handleNotFound)
 
 	var h http.Handler = mux

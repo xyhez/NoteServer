@@ -25,8 +25,24 @@ go build ./cmd/noteserver
 | `DNOTE_SESSION_TTL_HOURS` | `720` | 登录 token 有效期（小时） |
 | `DNOTE_LOGIN_RATE_LIMIT` | `60/min` | 每 IP 登录限流，格式 `<次数>/<s|min|h|d>` |
 | `DNOTE_REGISTER_RATE_LIMIT` | `10/hour` | 每 IP 注册限流 |
+| `DNOTE_UPDATE_DIR` | `updates` | 更新清单与安装包目录（相对进程工作目录） |
 
 服务信任 nginx 设置的 `X-Real-IP` 作为客户端地址，因此不要把它直接暴露到公网。
+
+## 软件更新
+
+更新文件放在 `DNOTE_UPDATE_DIR`（默认相对工作目录的 `updates/`）：
+
+```text
+updates/
+  latest/<platform>/<arch>/<channel>.json   # 例如 latest/windows/x64/stable.json
+  downloads/<安装包文件名>                   # 例如 downloads/DNote-0.6.53-windows-x64.zip
+```
+
+- `GET /api/v1/update/latest?platform=windows&arch=x64&channel=stable`：返回对应清单 JSON；参数必须匹配 `^[a-z0-9_-]{1,32}$`，否则 `400 invalid_request`；不存在返回 `404 update_not_found`；清单必须为不超过 1 MiB 的合法 JSON，否则 `500 internal_error`。
+- `GET|HEAD /downloads/{name}`：从 `updates/downloads/` 读取文件，`name` 必须匹配 `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`，支持 `Range` 与 `HEAD`；不存在返回 `404 not_found`。
+- 清单字段与 DNote 客户端约定一致：`version`、`channel`、`platform`、`arch`、`publishedAt`、`mandatory`、`releaseNotes`、`package{url,size,sha256}`。`package.url` 指向本服务 `https://<host>/downloads/<name>`。
+- 发布新版本时上传安装包并替换对应 `<channel>.json` 即可，无需重启服务。
 
 ## 测试
 
@@ -42,6 +58,7 @@ TEST_DATABASE_URL='postgres://dnote_app:PASSWORD@127.0.0.1:5432/dnote_test?sslmo
 ## 生产部署（当前实例）
 
 - 程序：`/srv/noteserver/bin/noteserver`，systemd 单元 `noteserver.service`（`deploy` 用户运行，`MemoryMax=512M`）
+- 更新目录：`/srv/noteserver/updates`（由 `WorkingDirectory=/srv/noteserver` 下的默认 `updates` 目录解析得到）
 - 环境文件：`/srv/noteserver/.env`（0600，含数据库密码，不提交到仓库）
 - 数据库：PostgreSQL 本地 `/srv` 之外的 `dnote` 库与 `dnote_app` 角色；测试库 `dnote_test`
 - 入口：nginx 站点 `/etc/nginx/sites-available/noteserver`

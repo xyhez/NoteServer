@@ -158,6 +158,37 @@ Token 为 32 字节随机数的 base64url（无填充），服务端只保存其
 
 需认证。存在返回 `200`，`Content-Type: application/octet-stream`、`Content-Length`；不存在 `404 blob_not_found`。
 
+## 软件更新
+
+### `GET /api/v1/update/latest`
+
+公开接口，查询参数 `platform`、`arch`、`channel` 必须匹配 `^[a-z0-9_-]{1,32}$`，缺失或非法返回 `400 invalid_request`。
+服务端读取 `$DNOTE_UPDATE_DIR/latest/<platform>/<arch>/<channel>.json`，成功返回 `200`、`Content-Type: application/json` 与清单原文；文件不存在返回 `404 update_not_found`；文件不是合法 JSON 或超过 1 MiB 返回 `500 internal_error`。
+
+清单示例：
+
+```json
+{
+  "version": "0.6.53",
+  "channel": "stable",
+  "platform": "windows",
+  "arch": "x64",
+  "publishedAt": "2026-12-27T09:48:45Z",
+  "mandatory": false,
+  "package": {
+    "url": "https://8.141.113.19/downloads/DNote-0.6.53-windows-x64.zip",
+    "size": 48129428,
+    "sha256": "<64位小写hex>"
+  },
+  "releaseNotes": ""
+}
+```
+
+### `GET|HEAD /downloads/{name}`
+
+公开接口，从 `$DNOTE_UPDATE_DIR/downloads/<name>` 返回安装包，`name` 必须匹配 `^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`，非法返回 `400 invalid_request`，不存在返回 `404 not_found`。
+成功返回 `200`、`Content-Type: application/octet-stream`、`Content-Disposition: attachment`，支持 `Range` 请求；`HEAD` 只返回响应头。
+
 ## 服务端实现约束
 
 - Go 标准库 `net/http` + `github.com/jackc/pgx/v5` + `golang.org/x/crypto/argon2`。

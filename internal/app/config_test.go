@@ -34,6 +34,9 @@ func TestDefaultConfig(t *testing.T) {
 	if cfg.RegisterRateLimit != (RateLimit{Max: 10, Window: time.Hour}) {
 		t.Fatalf("RegisterRateLimit = %+v", cfg.RegisterRateLimit)
 	}
+	if cfg.UpdateDir != DefaultUpdateDir {
+		t.Fatalf("UpdateDir = %q", cfg.UpdateDir)
+	}
 }
 
 func TestLoadConfig(t *testing.T) {
@@ -42,6 +45,7 @@ func TestLoadConfig(t *testing.T) {
 			"DATABASE_URL", "DNOTE_LISTEN_ADDR", "DNOTE_MAX_SNAPSHOT_BYTES",
 			"DNOTE_MAX_BLOB_BYTES", "DNOTE_PER_USER_QUOTA_BYTES",
 			"DNOTE_SESSION_TTL_HOURS", "DNOTE_LOGIN_RATE_LIMIT", "DNOTE_REGISTER_RATE_LIMIT",
+			"DNOTE_UPDATE_DIR",
 		} {
 			t.Setenv(name, "")
 		}
@@ -78,6 +82,7 @@ func TestLoadConfig(t *testing.T) {
 		t.Setenv("DNOTE_SESSION_TTL_HOURS", "1")
 		t.Setenv("DNOTE_LOGIN_RATE_LIMIT", "5/s")
 		t.Setenv("DNOTE_REGISTER_RATE_LIMIT", "3/min")
+		t.Setenv("DNOTE_UPDATE_DIR", "custom-updates")
 		cfg, err := LoadConfig()
 		if err != nil {
 			t.Fatalf("LoadConfig: %v", err)
@@ -86,7 +91,8 @@ func TestLoadConfig(t *testing.T) {
 			cfg.MaxBlobBytes != 512 || cfg.PerUserQuotaBytes != 2048 ||
 			cfg.SessionTTL != time.Hour ||
 			cfg.LoginRateLimit != (RateLimit{Max: 5, Window: time.Second}) ||
-			cfg.RegisterRateLimit != (RateLimit{Max: 3, Window: time.Minute}) {
+			cfg.RegisterRateLimit != (RateLimit{Max: 3, Window: time.Minute}) ||
+			cfg.UpdateDir != "custom-updates" {
 			t.Fatalf("unexpected cfg: %+v", cfg)
 		}
 	})
